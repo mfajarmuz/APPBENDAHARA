@@ -1,0 +1,19 @@
+{
+  "name": "bendahara-mcp-server",
+  "version": "1.2.3",
+  "type": "commonjs",
+  "description": "Standalone MCP Server (Read, Audit, Report Export & Transaction Input) untuk BendaharaApp (Hermes AI Ready)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js --http",
+    "http": "node index.js --http",
+    "stdio": "node index.js --stdio"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.4",
+    "dotenv": "^17.4.2",
+    "jspdf": "^2.5.2",
+    "jspdf-autotable": "^3.8.4",
+    "xlsx": "^0.18.5"
+  }
+}

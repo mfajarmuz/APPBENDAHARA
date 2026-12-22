@@ -15,7 +15,9 @@
     "release:patch": "npm version patch && npm run build:desktop",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "mcp:stdio": "node mcp-server/index.js --stdio",
+    "mcp:http": "node mcp-server/index.js --http"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

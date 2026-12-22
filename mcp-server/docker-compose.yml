@@ -1,0 +1,18 @@
+services:
+  bendahara-mcp:
+    build: .
+    container_name: bendahara-mcp-server
+    restart: unless-stopped
+    ports:
+      - "${MCP_PORT:-3100}:3100"
+    env_file:
+      - .env
+    environment:
+      - MCP_TRANSPORT=http
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=3100
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3100/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

@@ -174,3 +174,27 @@ Pengguna membutuhkan fleksibilitas dalam mengelola pembukuan bendahara lintas pe
   - Menambahkan `syncSubKegiatanTotalPagu` & `autoHealSubKegiatanTotalPagu` agar `sub_kegiatan.total_pagu` selalu sinkron dengan `SUM(kode_rekening.pagu_anggaran)`.
 - **Hapus Program & Kegiatan Kosong (`src/pages/Anggaran.jsx`)**:
   - Menampilkan Program dan Kegiatan kosong pada hierarki halaman Anggaran beserta tombol hapus (`Trash2`) dengan proteksi relasi bertingkat dan dialog konfirmasi.
+
+
+---
+
+## Sesi 2026-11-13: Pembuatan MCP Server Read-Only & Audit untuk Hermes AI (`mcp-server/`)
+
+### 1. Arsitektur & Keamanan (Strict Read-Only)
+- Dibangun sebagai modul portabel di direktori [`mcp-server/`](file:///e:/AI%20SPACE/PROJECT/APPBENDAHARA/mcp-server/index.js) sehingga dapat disalin langsung dan dijalankan secara independen di server **Hermes AI** menggunakan Node.js, PM2, maupun Docker (`Dockerfile` & `docker-compose.yml`).
+- Seluruh operasi data hanya menggunakan kueri pembacaan (`SELECT` / PostgREST `GET`) dan dilengkapi autentikasi opsional Bearer Token / API Key (`MCP_API_KEY`).
+
+### 2. Multi-Transport & 10 Tool Analisis/Audit
+- **Protokol Transport**:
+  - **MCP Streamable HTTP** (`POST /mcp`)
+  - **MCP HTTP+SSE** (`GET /sse` & `POST /messages`)
+  - **MCP Stdio** (`node mcp-server/index.js --stdio`)
+  - **OpenAI / Hermes REST Bridge** (`GET /tools?format=openai`, `POST /tools/call`, `GET /health`)
+- **Daftar Tools**: `get_ringkasan_bku`, `get_pagu_dan_realisasi`, `check_rak_bulanan`, `search_transaksi_pengeluaran`, `get_rincian_item_belanja`, `search_transaksi_penerimaan`, `get_rekap_pajak`, `audit_keuangan_lengkap`, `simulate_rencana_belanja`, dan `get_info_instansi_dan_periode`.
+
+
+### 3. Penambahan Fitur Ekspor Laporan & Input Transaksi (`2026-11-16`)
+- **`download_laporan_keuangan` & Endpoint `GET /reports/download`**: Menghasilkan laporan `.xlsx` (multi-sheet: `Ringkasan`, `BKU`, `Realisasi_DPA`, `Buku_Pajak`, `Pengeluaran`, `Penerimaan`), `.csv`, maupun `.json` ke direktori `exports/`.
+- **`input_transaksi_penerimaan`**: Mencatat penerimaan `UP`, `GU`, `TU`, `LS`, `Pajak`, dan `Pajak LS` beserta validasi periode kunci BKU, pungutan pajak otomatis PPN/PPh, dan opsi `langsung_bayar` untuk LS.
+- **`input_transaksi_pengeluaran`**: Mencatat pengeluaran `GU`, `UP`, `TU`, `KKPD`, `LS`, dan `Pajak` beserta rincian item (`pengeluaran_rincian`), resolusi kode rekening/sub kegiatan otomatis, serta pengaman batas periode kunci, sisa pagu rekening, RAK bulanan, dan saldo kas bendahara.
+- **Verifikasi Vitest**: 12 test case di [`src/test/mcp-server.test.js`](file:///e:/AI%20SPACE/PROJECT/APPBENDAHARA/src/test/mcp-server.test.js) lulus 100% (total 28/28 test across 3 test files).
