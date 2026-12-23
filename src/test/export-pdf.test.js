@@ -107,6 +107,38 @@ describe('export-pdf', () => {
     expect(autoTable).toHaveBeenCalled()
   })
 
+  it('exportLPJAdministratifPdf should include Lainnya Pengembalian Uang (GU) row and deduct from Saldo Kas', () => {
+    const allSubKegiatan = [{
+      kode: '1.01.01',
+      nama: 'Test Sub Kegiatan',
+      kode_rekening: [
+        { id: 1, kode: '5.1.02.01.01.0001', uraian: 'Rek 1', pagu_anggaran: 1000000000 }
+      ]
+    }]
+    const penerimaan = [
+      { tanggal: '2026-12-01', jumlah: 294186000, jenis: 'UP' },
+      { tanggal: '2026-12-05', jumlah: 626747567, jenis: 'GU' }
+    ]
+    const pengeluaran = [
+      { tanggal: '2026-12-10', jumlah: 840497276, kode_rekening_id: 1, jenis: 'GU' },
+      { tanggal: '2026-12-20', jumlah: 80436291, kode_rekening_id: null, sub_kegiatan_id: null, jenis: 'Pengembalian UP', keterangan: 'Pengembalian Uang UP' }
+    ]
+
+    exportLPJAdministratifPdf(11, 2026, allSubKegiatan, pengeluaran, penerimaan)
+
+    const body = autoTable.mock.calls[0][1].body
+    const lainnyaRow = body.find(r => r[0]?.content === ' - Lainnya Pengembalian Uang (GU)')
+    const totalPengRow = body.find(r => r[0]?.content === 'Jumlah Pengeluaran')
+    const saldoRow = body.find(r => r[0]?.content === 'Saldo Kas')
+
+    expect(lainnyaRow).toBeDefined()
+    expect(lainnyaRow[9]).toBe('80.436.291')
+    expect(lainnyaRow[10]).toBe('80.436.291')
+    expect(lainnyaRow[11]).toBe('80.436.291')
+    expect(totalPengRow[11]).toBe('920.933.567')
+    expect(saldoRow[1]).toBe('0')
+  })
+
   it('exportBKUPdf should initialize jsPDF and call save', () => {
     const rows = [{ tanggal: '2026-01-01', uraian: 'Test', debet: 1000, kredit: 0 }]
     exportBKUPdf(rows, 0, 2026)

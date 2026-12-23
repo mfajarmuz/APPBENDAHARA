@@ -367,8 +367,8 @@ export default function Pengeluaran() {
     setForm({
       tanggal: item.tanggal,
       jenis: item.jenis || 'GU',
-      sub_kegiatan_id: item.sub_kegiatan_id,
-      kode_rekening_id: item.kode_rekening_id,
+      sub_kegiatan_id: item.sub_kegiatan_id || '',
+      kode_rekening_id: item.kode_rekening_id || '',
       ppn: ppnVal,
       pphs: pphList,
       pajak_pungut: true,
@@ -510,6 +510,7 @@ export default function Pengeluaran() {
     
     // Financial Validations
     const isTaxPayment = form.jenis === 'Pajak' || form.jenis === 'Pajak LS'
+    const isPengembalianUP = form.jenis === 'Pengembalian UP'
     const totalPajak = (parseInt(form.ppn, 10) || 0) + (form.pphs || []).reduce((sum, p) => sum + (parseInt(p.nominal, 10) || 0), 0)
     const amount = isTaxPayment ? totalPajak : totalRincian
     const remainingQuota = (selectedSk?.kode_rekening?.find(r => r.id === form.kode_rekening_id)?.pagu_anggaran ?? 0) - (realisasiPerRek[form.kode_rekening_id] ?? 0)
@@ -523,13 +524,13 @@ export default function Pengeluaran() {
       return
     }
 
-    if (amount > remainingQuota) {
+    if (!isPengembalianUP && amount > remainingQuota) {
       setErrors({ global: `Jumlah melebihi sisa quota pagu rekening (${formatRupiah(remainingQuota)})` })
       return
     }
 
-    // Validasi Rencana Anggaran Kas (RAK) Akumulatif Bulanan (Kecuali Transaksi Pajak)
-    if (!isTaxPayment && rakInfo && amount > rakInfo.sisaRAK) {
+    // Validasi Rencana Anggaran Kas (RAK) Akumulatif Bulanan (Kecuali Transaksi Pajak & Pengembalian Uang UP)
+    if (!isTaxPayment && !isPengembalianUP && rakInfo && amount > rakInfo.sisaRAK) {
       setErrors({ 
         global: `Jumlah pengeluaran (${formatRupiah(amount)}) melebihi sisa alokasi RAK s.d ${rakInfo.bulan} (${formatRupiah(rakInfo.sisaRAK)}).\n` +
                 `Batas RAK Akumulatif: ${formatRupiah(rakInfo.rakAccumulated)} | ` +
@@ -586,13 +587,13 @@ export default function Pengeluaran() {
         tanggal: form.tanggal,
         jenis: form.jenis,
         no_bukti: bgNoBukti,
-        sub_kegiatan_id: form.sub_kegiatan_id,
-        kode_rekening_id: form.kode_rekening_id,
+        sub_kegiatan_id: isPengembalianUP ? null : form.sub_kegiatan_id,
+        kode_rekening_id: isPengembalianUP ? null : form.kode_rekening_id,
         jumlah: amount,
-        keterangan: rincian[0]?.uraian || null,
+        keterangan: rincian[0]?.uraian || (isPengembalianUP ? 'Pengembalian Uang UP' : null),
       },
       rincian: rincian.map(r => ({
-        uraian: r.uraian,
+        uraian: r.uraian || (isPengembalianUP ? 'Pengembalian Uang UP' : ''),
         volume: null,
         jumlah: parseInt(String(r.jumlah), 10),
       })),
@@ -735,7 +736,7 @@ export default function Pengeluaran() {
           res = await addPengeluaran(payload)
           
           // Save Taxes (PPN/PPh) - DUAL ENTRY (Pungut & Setor)
-          if (res && res.success) {
+          if (res && res.success && !isPengembalianUP) {
             const taxPenerimaanPayloads = []
             const taxPengeluaranPayloads = []
 
@@ -860,7 +861,7 @@ export default function Pengeluaran() {
     // Use filtered items that are not tax payments
     // Sort chronologically for the batch
     const items = filtered
-      .filter(p => p.jenis !== 'Pajak')
+      .filter(p => p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS' && p.jenis !== 'Pengembalian UP')
       .sort((a, b) => new Date(a.tanggal) - new Date(b.tanggal) || String(a.id).localeCompare(String(b.id)))
     
     if (items.length === 0) {
@@ -973,6 +974,7 @@ export default function Pengeluaran() {
               <option value="LS">LS (Langsung)</option>
               <option value="Pajak">Pajak</option>
               <option value="Pajak LS">Pajak LS</option>
+              <option value="Pengembalian UP">Pengembalian Uang UP</option>
             </select>
           </div>
 
@@ -1100,11 +1102,13 @@ export default function Pengeluaran() {
                       <td className="px-6 py-4 text-xs text-slate-400 font-medium text-center">{idx + 1}</td>
                       <td className="px-6 py-4 text-xs text-slate-600 font-semibold text-center">{formatTanggal(item.tanggal)}</td>
                       <td className="px-6 py-4 text-center">
-                        <span className={`text-[10px] font-black px-2 py-1 rounded-lg border ${
+                        <span className={`text-[10px] font-black px-2 py-1 rounded-lg border inline-block ${
                           item.jenis === 'LS' 
                             ? 'bg-orange-50 text-orange-600 border-orange-100' 
-                            : item.jenis === 'Pajak'
+                            : item.jenis === 'Pajak' || item.jenis === 'Pajak LS'
                             ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
+                            : item.jenis === 'Pengembalian UP'
+                            ? 'bg-purple-50 text-purple-600 border-purple-100'
                             : 'bg-blue-50 text-blue-600 border-blue-100'
                         }`}>
                           {item.jenis || 'GU'}
@@ -1234,7 +1238,7 @@ export default function Pengeluaran() {
 
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block pl-1">Mekanisme Pembayaran</label>
-                <div className="flex gap-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div className="flex flex-wrap gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
                   <label className="flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer">
                     <input 
                       type="radio" 
@@ -1275,26 +1279,50 @@ export default function Pengeluaran() {
                     />
                     Pajak LS
                   </label>
+                  <label className="flex items-center gap-2 text-xs font-bold text-purple-700 cursor-pointer">
+                    <input 
+                      type="radio" 
+                      name="jenis"
+                      checked={form.jenis === 'Pengembalian UP'}
+                      onChange={() => setForm(f => ({ ...f, jenis: 'Pengembalian UP', sub_kegiatan_id: '', kode_rekening_id: '' }))}
+                      className="text-purple-600 focus:ring-purple-500 w-4 h-4"
+                    />
+                    Pengembalian Uang UP
+                  </label>
                 </div>
               </div>
 
-              <SearchableSelect
-                label="Sub Kegiatan"
-                value={form.sub_kegiatan_id}
-                onChange={e => setForm(f => ({ ...f, sub_kegiatan_id: e.target.value, kode_rekening_id: '' }))}
-                options={skOptions}
-                required
-              />
-              <SearchableSelect
-                label="Kode Rekening"
-                value={form.kode_rekening_id}
-                onChange={e => setForm(f => ({ ...f, kode_rekening_id: e.target.value }))}
-                options={rekeningOptions}
-                placeholder={selectedSk ? 'Pilih rekening...' : 'Pilih sub kegiatan dulu'}
-                required
-              />
+              {form.jenis === 'Pengembalian UP' ? (
+                <div className="bg-purple-50/70 rounded-2xl p-5 text-xs space-y-2 border border-purple-200/80 shadow-sm">
+                  <p className="font-black text-purple-700 uppercase tracking-widest text-[10px]">
+                    Pengembalian Sisa Uang Persediaan (UP / GU)
+                  </p>
+                  <p className="text-slate-600 leading-relaxed">
+                    Transaksi ini mencatat pengembalian sisa uang persediaan (UP/GU) ke Kas Daerah. Tidak memotong Pagu DPA maupun RAK bulanan, dan otomatis masuk ke baris{' '}
+                    <span className="font-bold text-purple-800">- Lainnya Pengembalian Uang (GU)</span> pada Laporan LPJ.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <SearchableSelect
+                    label="Sub Kegiatan"
+                    value={form.sub_kegiatan_id}
+                    onChange={e => setForm(f => ({ ...f, sub_kegiatan_id: e.target.value, kode_rekening_id: '' }))}
+                    options={skOptions}
+                    required
+                  />
+                  <SearchableSelect
+                    label="Kode Rekening"
+                    value={form.kode_rekening_id}
+                    onChange={e => setForm(f => ({ ...f, kode_rekening_id: e.target.value }))}
+                    options={rekeningOptions}
+                    placeholder={selectedSk ? 'Pilih rekening...' : 'Pilih sub kegiatan dulu'}
+                    required
+                  />
+                </>
+              )}
 
-              {selectedSk && (
+              {form.jenis !== 'Pengembalian UP' && selectedSk && (
                 <div className="bg-indigo-50/50 rounded-2xl p-5 text-xs space-y-3 border border-indigo-100/60 shadow-sm animate-in fade-in duration-300">
                   <p className="font-black text-indigo-600 uppercase tracking-widest text-[9px] border-b border-indigo-100/40 pb-1.5">{selectedSk.nama}</p>
                   
@@ -1523,7 +1551,9 @@ export default function Pengeluaran() {
                 // UI Belanja Biasa (GU/LS)
                 <>
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">Rincian Belanja</label>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">
+                      {form.jenis === 'Pengembalian UP' ? 'Rincian Pengembalian Uang UP' : 'Rincian Belanja'}
+                    </label>
                     <button type="button" onClick={() => setRincian(r => [...r, { ...EMPTY_RINCIAN }])} className="text-indigo-600 text-[10px] font-black hover:underline flex items-center gap-1">
                       <PlusCircle size={14} /> TAMBAH BARIS
                     </button>
@@ -1538,10 +1568,10 @@ export default function Pengeluaran() {
                           </button>
                         )}
                         <Textarea
-                          label="Uraian Rincian"
+                          label={form.jenis === 'Pengembalian UP' ? 'Uraian Pengembalian' : 'Uraian Rincian'}
                           value={row.uraian}
                           onChange={e => updateRincian(i, 'uraian', e.target.value)}
-                          placeholder="Apa yang dibayar?"
+                          placeholder={form.jenis === 'Pengembalian UP' ? 'Contoh: Pengembalian Sisa Uang Persediaan (UP/GU)' : 'Apa yang dibayar?'}
                           rows={2}
                         />
                         <Input
@@ -1560,7 +1590,7 @@ export default function Pengeluaran() {
                     <span className="text-xl font-black text-indigo-600">{formatRupiah(totalRincian)}</span>
                   </div>
 
-                  {!editingItem && (
+                  {!editingItem && form.jenis !== 'Pengembalian UP' && (
                     <div className="pt-6 mt-6 border-t border-slate-100 space-y-4 animate-in fade-in duration-200">
                       <div className="flex items-center justify-between">
                         <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">

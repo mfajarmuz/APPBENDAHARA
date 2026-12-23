@@ -4,6 +4,27 @@ Dokumentasi berkala evolusi sistem, implementasi fitur, perbaikan bug, dan keput
 
 ---
 
+## [2026-12-22] Siklus Pengembangan: Opsi Pengeluaran `Pengembalian Uang UP` & Baris LPJ `- Lainnya Pengembalian Uang (GU)`
+
+### 1. Latar Belakang & Kebutuhan Pengguna
+Pengguna membutuhkan opsi pengeluaran baru untuk mencatat **Pengembalian Uang UP** (pengembalian sisa uang persediaan/UP/GU ke Kas Daerah) agar tercatat pada Laporan LPJ di baris **`- Lainnya Pengembalian Uang (GU)`** (seperti baris 110 pada template resmi `public/template-lpj-periode.xlsx`), sehingga total *Jumlah Pengeluaran* dan *Saldo Kas* tepat tanpa mengurangi realisasi Pagu DPA maupun RAK bulanan.
+
+### 2. Rincian Perubahan
+- **`src/pages/Pengeluaran.jsx`**: Menambahkan radio button **`Pengembalian Uang UP`** (`jenis: 'Pengembalian UP'`), filter jenis, badge ungu, panel informasi non-DPA/RAK, serta mengosongkan `sub_kegiatan_id` / `kode_rekening_id` menjadi `null` (didukung langsung oleh skema tabel `pengeluaran` tanpa migrasi DB). Validasi saldo kas & periode kunci BKU tetap aktif; validasi pagu DPA, RAK bulanan, pajak otomatis, dan cetak Batch NPD dilewati.
+- **`src/pages/Laporan.jsx`**: Menambahkan `pengembalianUP` di `lpjSummary`, memasukkannya ke `totalPengeluaran.gu` (`lalu`, `ini`, `sd`), serta menampilkan baris **`- Lainnya Pengembalian Uang (GU)`** pada bagian Pengeluaran sebelum `SALDO KAS`.
+- **`src/lib/pdf/lpj.js`**: Menambahkan baris **` - Lainnya Pengembalian Uang (GU)`** dan memasukkannya ke `totalPengeluaranAgg.gu` pada `exportLPJAdministratifPdf` dan `exportLPJPeriodePdf`.
+- **`src/lib/export-excel.js`**: Menambahkan baris **` - Lainnya Pengembalian Uang (GU)`** pada `exportLPJExcel` serta mengecualikannya dari `exportTemplatePengeluaran`.
+- **`src/lib/exportLPJTemplateExcel.js`**: Mengisi baris 110 (`writeSumRow(109, zero, pengembalianUPAgg)`) serta memperbarui `totalPengeluaranAgg` pada baris 111 dan `Saldo Kas` baris 112.
+- **`src/pages/Dashboard.jsx`**: Mengecualikan `Pengembalian UP` dari realisasi DPA, drill-down, rekap bulanan belanja, dan monitoring RAK; mengurangkannya dari `sisaSaldoKas`; menampilkan detail `Pengembalian UP` pada kartu KPI *Total Pengeluaran* & *Saldo Kas Riil* bila nilainya > 0.
+- **`src/lib/bku.js`**: Memberikan label `jenis: 'Pengembalian UP'` pada baris BKU.
+- **`src/test/export-pdf.test.js`**: Menambahkan pengujian skenario `294.186.000` (UP) + `626.747.567` (GU) vs `840.497.276` (belanja GU) + `80.436.291` (Pengembalian UP) -> `Jumlah Pengeluaran` = `920.933.567` dan `Saldo Kas` = `0`.
+
+### 3. Verifikasi
+- `npm test`: **15/15 test file lulus (101/101 tests)**
+- `npm run build`: **sukses tanpa error**
+
+---
+
 ## [2026-09-14] Siklus Pengembangan: Fitur Komponen Belanja (Rincian Objek Belanja)
 
 ### 1. Latar Belakang & Kebutuhan Pengguna

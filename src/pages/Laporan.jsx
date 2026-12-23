@@ -779,6 +779,7 @@ export default function Laporan() {
     const tuPeng = getPengeluaranAgg(['TU'])
     const lsPeng = getPengeluaranAgg(['LS'])
     const kkpdPeng = getPengeluaranAgg(['KKPD'])
+    const pengembalianUP = getPengeluaranAgg(['Pengembalian UP'])
 
     const getTaxSetoranAgg = (regex) => {
       const items = pengeluaran.filter(p => {
@@ -826,9 +827,9 @@ export default function Laporan() {
         sd: pengLS.sd + taxPengeluaranTotal.ls.sd
       },
       gu: {
-        lalu: pengGU.lalu + taxPengeluaranTotal.gu.lalu,
-        ini: pengGU.ini + taxPengeluaranTotal.gu.ini,
-        sd: pengGU.sd + taxPengeluaranTotal.gu.sd
+        lalu: pengGU.lalu + taxPengeluaranTotal.gu.lalu + pengembalianUP.lalu,
+        ini: pengGU.ini + taxPengeluaranTotal.gu.ini + pengembalianUP.ini,
+        sd: pengGU.sd + taxPengeluaranTotal.gu.sd + pengembalianUP.sd
       }
     }
 
@@ -839,7 +840,7 @@ export default function Laporan() {
     return {
       penLS, penGU, upPen, guPen, tuPen, lsPen, kkpdPen,
       taxPPN, taxPPh21, taxPPh22, taxPPh23, taxPPh4, taxPenerimaanTotal, totalPenerimaan,
-      pengLS, pengGU, upPeng, guPeng, tuPeng, lsPeng, kkpdPeng,
+      pengLS, pengGU, upPeng, guPeng, tuPeng, lsPeng, kkpdPeng, pengembalianUP,
       setPPN, setPPh21, setPPh22, setPPh23, setPPh4, taxPengeluaranTotal, totalPengeluaran,
       saldoKasRiil
     }
@@ -1782,6 +1783,19 @@ export default function Laporan() {
                         <td className="px-6 py-2 text-right text-xs text-slate-400">-</td>
                       </tr>
                     ))}
+                    {/* Lainnya Pengembalian Uang (GU) */}
+                    <tr className="bg-purple-50/30 border-t border-slate-200">
+                      <td className="pl-10 pr-6 py-2.5 font-bold text-xs text-slate-700 border-r border-slate-200">- Lainnya Pengembalian Uang (GU)</td>
+                      <td className="px-6 py-2.5 text-right text-xs text-slate-500 border-r border-slate-200">-</td>
+                      {showFullLs && <td className="px-3 py-2.5 text-right text-xs text-slate-400 border-r border-slate-100">-</td>}
+                      <td className={`px-3 py-2.5 text-right text-xs text-slate-400 ${showFullLs ? 'border-r border-slate-100' : 'border-r border-slate-200'}`}>-</td>
+                      {showFullLs && <td className="px-3 py-2.5 text-right text-xs text-slate-400 border-r border-slate-200">-</td>}
+                      {showFullGu && <td className="px-3 py-2.5 text-right text-xs text-slate-600 border-r border-slate-100">{formatLRAValue(lpjSummary.pengembalianUP.lalu)}</td>}
+                      <td className={`px-3 py-2.5 text-right text-xs text-slate-600 ${showFullGu ? 'border-r border-slate-100' : 'border-r border-slate-200'}`}>{formatLRAValue(lpjSummary.pengembalianUP.ini)}</td>
+                      {showFullGu && <td className="px-3 py-2.5 text-right text-xs text-slate-800 font-semibold border-r border-slate-200">{formatLRAValue(lpjSummary.pengembalianUP.sd)}</td>}
+                      <td className="px-6 py-2.5 text-right text-xs font-bold text-purple-700 border-r border-slate-200">{formatLRAValue(lpjSummary.pengembalianUP.sd)}</td>
+                      <td className="px-6 py-2.5 text-right text-xs text-slate-500">-</td>
+                    </tr>
                   </>
                 )}
 

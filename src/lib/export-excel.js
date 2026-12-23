@@ -63,7 +63,7 @@ export function exportTemplatePengeluaran(pengeluaranList, targetMonth = 3, targ
   const filteredData = pengeluaranList.filter(p => {
     const d = new Date(p.tanggal)
     const isTargetMonth = d.getMonth() === targetMonth && d.getFullYear() === targetYear
-    const isBelanja = p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS'
+    const isBelanja = p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS' && p.jenis !== 'Pengembalian UP'
     return isTargetMonth && isBelanja
   })
 
@@ -316,10 +316,15 @@ export function exportLPJExcel(monthIndex, year, allSubKegiatan, pengeluaran, pe
   })
   sheetData.push(makeSumRow(' - Penyetoran Pajak', taxSetoranTotal.ls, taxSetoranTotal.gu))
   sheetData.push(...taxSetoranRows)
+
+  const pengembalianUPLalu = sumJ(filterByJenisTime(pengeluaran, ['Pengembalian UP'], false))
+  const pengembalianUPIni = sumJ(filterByJenisTime(pengeluaran, ['Pengembalian UP'], true))
+  const pengembalianUPAgg = { lalu: pengembalianUPLalu, ini: pengembalianUPIni, sd: pengembalianUPLalu + pengembalianUPIni }
+  sheetData.push(makeSumRow(' - Lainnya Pengembalian Uang (GU)', zero, pengembalianUPAgg))
   
   const totalPengeluaranAgg = { 
     ls: { lalu: globalTotals.ls.lalu + taxSetoranTotal.ls.lalu, ini: globalTotals.ls.ini + taxSetoranTotal.ls.ini, sd: globalTotals.ls.sd + taxSetoranTotal.ls.sd }, 
-    gu: { lalu: globalTotals.gu.lalu + taxSetoranTotal.gu.lalu, ini: globalTotals.gu.ini + taxSetoranTotal.gu.ini, sd: globalTotals.gu.sd + taxSetoranTotal.gu.sd } 
+    gu: { lalu: globalTotals.gu.lalu + taxSetoranTotal.gu.lalu + pengembalianUPAgg.lalu, ini: globalTotals.gu.ini + taxSetoranTotal.gu.ini + pengembalianUPAgg.ini, sd: globalTotals.gu.sd + taxSetoranTotal.gu.sd + pengembalianUPAgg.sd } 
   }
   sheetData.push(makeSumRow('Jumlah Pengeluaran', totalPengeluaranAgg.ls, totalPengeluaranAgg.gu))
 

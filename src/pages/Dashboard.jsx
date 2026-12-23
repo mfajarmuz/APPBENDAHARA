@@ -144,12 +144,12 @@ export default function Dashboard() {
       if (!programsMap[prog.id]) programsMap[prog.id] = { ...prog, kegiatan: {}, total_pagu: 0, realisasi: 0 }
       if (!programsMap[prog.id].kegiatan[keg.id]) programsMap[prog.id].kegiatan[keg.id] = { ...keg, sub_kegiatan: {}, total_pagu: 0, realisasi: 0 }
       const skPagu = (sk.kode_rekening ?? []).reduce((s, r) => s + (r.pagu_anggaran ?? 0), 0)
-      const skReal = currentPengeluaran.filter(p => p.sub_kegiatan_id === sk.id && p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS').reduce((sum, p) => sum + (p.jumlah ?? 0), 0)
+      const skReal = currentPengeluaran.filter(p => p.sub_kegiatan_id === sk.id && p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS' && p.jenis !== 'Pengembalian UP').reduce((sum, p) => sum + (p.jumlah ?? 0), 0)
       const skData = {
         ...sk, total_pagu: skPagu, realisasi: skReal, persen: persen(skReal, skPagu),
         kode_rekening: (sk.kode_rekening ?? []).map(rek => {
           const rekTx = currentPengeluaran
-            .filter(p => p.kode_rekening_id === rek.id && p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS')
+            .filter(p => p.kode_rekening_id === rek.id && p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS' && p.jenis !== 'Pengembalian UP')
             .sort((a, b) => (a.tanggal || '').localeCompare(b.tanggal || ''))
           const rekReal = rekTx.reduce((sum, p) => sum + (p.jumlah ?? 0), 0)
           return { ...rek, realisasi: rekReal, persen: persen(rekReal, rek.pagu_anggaran), transaksi: rekTx }
@@ -172,7 +172,7 @@ export default function Dashboard() {
 
   const totalPagu = useMemo(() => hierarchicalData.reduce((sum, p) => sum + p.total_pagu, 0), [hierarchicalData])
   const totalPenerimaan = useMemo(() => currentPenerimaan.filter(p => p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS').reduce((sum, p) => sum + (p.jumlah ?? 0), 0), [currentPenerimaan])
-  const totalPengeluaran = useMemo(() => currentPengeluaran.filter(p => p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS').reduce((sum, p) => sum + (p.jumlah ?? 0), 0), [currentPengeluaran])
+  const totalPengeluaran = useMemo(() => currentPengeluaran.filter(p => p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS' && p.jenis !== 'Pengembalian UP').reduce((sum, p) => sum + (p.jumlah ?? 0), 0), [currentPengeluaran])
 
   // Breakdown Penerimaan
   const penerimaanLS = useMemo(() => currentPenerimaan.filter(p => p.jenis === 'LS').reduce((s, p) => s + p.jumlah, 0), [currentPenerimaan])
@@ -182,6 +182,7 @@ export default function Dashboard() {
   // Breakdown Pengeluaran
   const pengeluaranLS = useMemo(() => currentPengeluaran.filter(p => p.jenis === 'LS').reduce((s, p) => s + p.jumlah, 0), [currentPengeluaran])
   const pengeluaranGU = useMemo(() => currentPengeluaran.filter(p => ['GU', 'UP', 'TU', 'KKPD'].includes(p.jenis)).reduce((s, p) => s + p.jumlah, 0), [currentPengeluaran])
+  const pengeluaranPengembalianUP = useMemo(() => currentPengeluaran.filter(p => p.jenis === 'Pengembalian UP').reduce((s, p) => s + p.jumlah, 0), [currentPengeluaran])
   const pengeluaranPajak = useMemo(() => {
     return currentPengeluaran.filter(p => {
       const rincianText = p.pengeluaran_rincian?.length > 0
@@ -192,7 +193,7 @@ export default function Dashboard() {
     }).reduce((s, p) => s + p.jumlah, 0)
   }, [currentPengeluaran])
 
-  const sisaSaldoKas = penerimaanUPGU - pengeluaranGU
+  const sisaSaldoKas = penerimaanUPGU - pengeluaranGU - pengeluaranPengembalianUP
   const sisaQuotaAnggaran = totalPagu - totalPengeluaran
   const persenTotal = persen(totalPengeluaran, totalPagu)
 
@@ -305,7 +306,7 @@ export default function Dashboard() {
       } else if (['GU', 'UP', 'TU', 'KKPD'].includes(p.jenis)) {
         list[monthIdx].totalGU += jumlah
       }
-      if (p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS') list[monthIdx].totalAll += jumlah
+      if (p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS' && p.jenis !== 'Pengembalian UP') list[monthIdx].totalAll += jumlah
     })
     
     return list
@@ -327,7 +328,7 @@ export default function Dashboard() {
       const realisasi = currentPengeluaran
         .filter(p => {
           if (p.sub_kegiatan_id !== sk.id || !p.tanggal) return false
-          if (p.jenis === 'Pajak' || p.jenis === 'Pajak LS') return false
+          if (p.jenis === 'Pajak' || p.jenis === 'Pajak LS' || p.jenis === 'Pengembalian UP') return false
           const parts = p.tanggal.split('-')
           if (parts.length < 2) return false
           const pMonth = parseInt(parts[1], 10)
@@ -341,7 +342,7 @@ export default function Dashboard() {
       const rekeningDetails = (sk.kode_rekening ?? []).map(rek => {
         const rekTargetRak = keysToSum.reduce((sumBulan, key) => sumBulan + (rek[key] ?? 0), 0)
         const rekRealisasi = currentPengeluaran
-          .filter(p => p.kode_rekening_id === rek.id && p.tanggal && p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS')
+          .filter(p => p.kode_rekening_id === rek.id && p.tanggal && p.jenis !== 'Pajak' && p.jenis !== 'Pajak LS' && p.jenis !== 'Pengembalian UP')
           .filter(p => {
             const parts = p.tanggal.split('-')
             const pMonth = parseInt(parts[1], 10)
@@ -418,7 +419,8 @@ export default function Dashboard() {
           details={[
             { label: 'Belanja LS', value: formatRupiah(pengeluaranLS) },
             { label: 'Belanja GU', value: formatRupiah(pengeluaranGU) },
-            { label: 'Setoran Pajak', value: formatRupiah(pengeluaranPajak), className: 'text-red-600' }
+            { label: 'Setoran Pajak', value: formatRupiah(pengeluaranPajak), className: 'text-red-600' },
+            ...(pengeluaranPengembalianUP > 0 ? [{ label: 'Pengembalian UP', value: formatRupiah(pengeluaranPengembalianUP), className: 'text-purple-600' }] : [])
           ]}
         />
         <InteractiveKPICard 
@@ -445,6 +447,7 @@ export default function Dashboard() {
           details={[
             { label: 'Total UP/GU', value: formatRupiah(penerimaanUPGU) },
             { label: 'Total Belanja', value: formatRupiah(pengeluaranGU), className: 'text-red-500' },
+            ...(pengeluaranPengembalianUP > 0 ? [{ label: 'Pengembalian UP', value: formatRupiah(pengeluaranPengembalianUP), className: 'text-purple-600' }] : []),
             { label: 'Status', value: sisaSaldoKas < 0 ? 'Defisit' : 'Tersedia', className: sisaSaldoKas < 0 ? 'text-red-700' : 'text-emerald-700' }
           ]}
         />

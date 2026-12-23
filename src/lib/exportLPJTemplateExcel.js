@@ -275,10 +275,14 @@ export async function exportLPJTemplateExcel(filterBulan, filterTahun, subKegiat
     // Baris 103: Penyetoran Pajak (Induk)
     writeSumRow(102, taxSetoranTotal.ls, taxSetoranTotal.gu)
     
+    // Baris 110: Lainnya Pengembalian Uang (GU)
+    const pengembalianUPAgg = getSumObj(pengeluaran, ['Pengembalian UP'])
+    writeSumRow(109, zero, pengembalianUPAgg)
+    
     // Baris 111: Jumlah Pengeluaran
     const totalPengeluaranAgg = {
       ls: { lalu: pengLS.lalu + taxSetoranTotal.ls.lalu, ini: pengLS.ini + taxSetoranTotal.ls.ini, sd: pengLS.sd + taxSetoranTotal.ls.sd },
-      gu: { lalu: pengGU.lalu + taxSetoranTotal.gu.lalu, ini: pengGU.ini + taxSetoranTotal.gu.ini, sd: pengGU.sd + taxSetoranTotal.gu.sd }
+      gu: { lalu: pengGU.lalu + taxSetoranTotal.gu.lalu + pengembalianUPAgg.lalu, ini: pengGU.ini + taxSetoranTotal.gu.ini + pengembalianUPAgg.ini, sd: pengGU.sd + taxSetoranTotal.gu.sd + pengembalianUPAgg.sd }
     }
     writeSumRow(110, totalPengeluaranAgg.ls, totalPengeluaranAgg.gu)
     

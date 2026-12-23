@@ -35,6 +35,7 @@ export const getBkuRows = (penerimaan, pengeluaran) => {
         : p.keterangan || 'Belanja'
       
       const isSetoranPajak = rincianText.startsWith('Setoran PP') || p.jenis === 'Pajak' || p.jenis === 'Pajak LS' || rincianText.toLowerCase().includes('dibayar pp') || rincianText.toLowerCase().startsWith('disetor pp')
+      const isPengembalianUP = p.jenis === 'Pengembalian UP'
 
       if (isSetoranPajak) {
         fullCode = 'Pajak'
@@ -43,7 +44,7 @@ export const getBkuRows = (penerimaan, pengeluaran) => {
       return {
         id: p.id,
         tanggal: p.tanggal,
-        jenis: isSetoranPajak ? 'Setoran Pajak' : 'Pengeluaran',
+        jenis: isSetoranPajak ? 'Setoran Pajak' : isPengembalianUP ? 'Pengembalian UP' : 'Pengeluaran',
         uraian: rincianText.trim(),
         no_bukti: p.no_bukti || '',
         debet: 0,
