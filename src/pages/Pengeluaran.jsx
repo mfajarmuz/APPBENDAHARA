@@ -524,7 +524,7 @@ export default function Pengeluaran() {
       return
     }
 
-    if (!isPengembalianUP && amount > remainingQuota) {
+    if (!isTaxPayment && !isPengembalianUP && amount > remainingQuota) {
       setErrors({ global: `Jumlah melebihi sisa quota pagu rekening (${formatRupiah(remainingQuota)})` })
       return
     }
@@ -539,7 +539,9 @@ export default function Pengeluaran() {
       return
     }
 
-    if (amount > currentCash) {
+    // Validasi Saldo Kas (Kecuali Pajak "Pungut & Setor" baru karena arus kas masuk & keluar impas)
+    const isPajakPungutSetor = isTaxPayment && !editingItem && form.pajak_pungut !== false
+    if (!isPajakPungutSetor && amount > currentCash) {
       setErrors({ global: `Saldo Kas tidak mencukupi. Sisa saldo kas riil: ${formatRupiah(currentCash)}` })
       return
     }

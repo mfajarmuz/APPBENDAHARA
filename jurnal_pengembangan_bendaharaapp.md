@@ -4,6 +4,18 @@ Dokumentasi berkala evolusi sistem, implementasi fitur, perbaikan bug, dan keput
 
 ---
 
+## [2026-12-28] Perbaikan Bug: Validasi Pagu & Saldo Kas pada Input Transaksi Pajak
+
+### 1. Akar Masalah
+Pada `src/pages/Pengeluaran.jsx`, saat pengguna menginput transaksi **Pajak** (`PPh 21` sebesar `Rp 90.000`, mode `Pungut & Setor`) pada Kode Rekening yang pagunya sudah terserap penuh (`Sisa RAK Tersedia: Rp 0`), penyimpanan gagal dengan pesan `Jumlah melebihi sisa quota pagu rekening (Rp 0)`. Penyebabnya adalah validasi `amount > remainingQuota` belum mengecualikan `isTaxPayment` (`Pajak` / `Pajak LS`), dan validasi `amount > currentCash` juga berpotensi memblokir mode `Pungut & Setor` saat saldo kas nol meskipun dampak kas bersihnya impas.
+
+### 2. Perbaikan
+- **`src/pages/Pengeluaran.jsx`**:
+  - Mengubah pengecekan sisa pagu menjadi `if (!isTaxPayment && !isPengembalianUP && amount > remainingQuota)`.
+  - Menambahkan pengecekan `const isPajakPungutSetor = isTaxPayment && !editingItem && form.pajak_pungut !== false` agar transaksi `Pungut & Setor` baru tidak terblokir saat saldo kas riil kurang/Rp 0 (mode `Hanya Setor` dan edit tetap tervalidasi saldo kas).
+
+---
+
 ## [2026-12-22] Siklus Pengembangan: Opsi Pengeluaran `Pengembalian Uang UP` & Baris LPJ `- Lainnya Pengembalian Uang (GU)`
 
 ### 1. Latar Belakang & Kebutuhan Pengguna
